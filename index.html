@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0f19" />
+  <meta name="description" content="نظام إدارة مغسلة السيارات والكيماوي Z_GARAG" />
+  <title>Z_GARAG | نظام إدارة مغسلة السيارات</title>
+
+  <!-- الخط العربي ومكتبة الرسوم البيانية -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    /* ================= متغيرات الألوان ================= */
+    :root {
+      --bg-main: #0b0f19;
+      --bg-card: #131a2a;
+      --bg-card-hover: #1a2338;
+      --accent: #00d2ff;
+      --accent-2: #ff6b00;
+      --success: #00e676;
+      --danger: #ff4757;
+      --warning: #ffa502;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.08);
+    }
+
+    /* ================= الإعدادات العامة ================= */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Cairo', sans-serif;
+    }
+
+    body {
+      background: var(--bg-main);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ================= القائمة الجانبية ================= */
+    .sidebar {
+      width: 250px;
+      background: #0d1321;
+      border-left: 1px solid var(--border);
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 100;
+    }
+
+    .brand {
+      text-align: center;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand h1 {
+      font-size: 1.8rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand p {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 13px 16px;
+      margin-bottom: 8px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.96rem;
+      font-weight: 600;
+      transition: 0.2s;
+      text-align: right;
+    }
+
+    .nav-btn:hover,
+    .nav-btn.active {
+      background: rgba(0, 210, 255, 0.12);
+      color: var(--accent);
+    }
+
+    .lock-pill {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 165, 2, 0.16);
+      color: var(--warning);
+    }
+
+    .lock-pill.unlocked {
+      background: rgba(0, 230, 118, 0.16);
+      color: var(--success);
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* ================= المحتوى الرئيسي ================= */
+    .main {
+      margin-right: 250px;
+      flex: 1;
+      padding: 28px;
+      width: calc(100% - 250px);
+    }
+
+    .section {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .page-header h2 {
+      font-size: 1.6rem;
+      font-weight: 800;
+    }
+
+    /* ================= كروت الإحصائيات ================= */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 4px;
+      height: 100%;
+      background: var(--accent);
+    }
+
+    .stat-card.orange::before { background: var(--accent-2); }
+    .stat-card.green::before { background: var(--success); }
+    .stat-card.red::before { background: var(--danger); }
+    .stat-card.yellow::before { background: var(--warning); }
+
+    .stat-card span {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .stat-card h3 {
+      font-size: 1.6rem;
+      margin-top: 8px;
+      font-weight: 900;
+    }
+
+    /* ================= الكاشير والكروت ================= */
+    .pos-grid {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .card h3 {
+      font-size: 1.1rem;
+      margin-bottom: 14px;
+      color: var(--accent);
+    }
+
+    .cars-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .car-option {
+      background: #0f1626;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      cursor: pointer;
+      text-align: center;
+      transition: 0.2s;
+    }
+
+    .car-option:hover {
+      border-color: rgba(0, 210, 255, 0.5);
+      transform: translateY(-2px);
+    }
+
+    .car-option.selected {
+      border-color: var(--accent);
+      background: rgba(0, 210, 255, 0.12);
+    }
+
+    .car-option img {
+      width: 100%;
+      height: 82px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+
+    .car-option .car-name { font-weight: 700; font-size: 0.95rem; }
+    .car-option .car-price { color: var(--success); font-weight: 800; font-size: 0.9rem; }
+
+    .services-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .service-btn {
+      background: #0f1626;
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      padding: 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: 0.2s;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .service-btn:hover { border-color: var(--accent); }
+
+    .service-btn.selected {
+      background: rgba(0, 230, 118, 0.14);
+      border-color: var(--success);
+      color: #fff;
+    }
+
+    .service-btn.special {
+      border-color: var(--accent-2);
+      grid-column: span 2;
+    }
+
+    .service-btn.special.selected {
+      background: rgba(255, 107, 0, 0.22);
+      border-color: var(--accent-2);
+    }
+
+    .price-tag {
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 0.85rem;
+    }
+
+    /* ================= الحقول والأزرار ================= */
+    input,
+    select {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0b0f19;
+      color: var(--text);
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .btn {
+      background: var(--accent);
+      color: #0b0f19;
+      border: none;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn:hover { opacity: 0.92; transform: translateY(-1px); }
+    .btn-block { width: 100%; }
+    .btn-orange { background: var(--accent-2); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; padding: 7px 12px; font-size: 0.82rem; }
+    .btn-warning { background: var(--warning); color: #0b0f19; padding: 7px 12px; font-size: 0.82rem; }
+    .btn-success { background: var(--success); color: #0b0f19; padding: 7px 12px; font-size: 0.82rem; }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    /* ================= خصم 10% وملخص الفاتورة ================= */
+    .discount-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #0f1626;
+      border: 1.5px solid var(--border);
+      padding: 11px 14px;
+      border-radius: 12px;
+      margin: 10px 0 14px;
+      cursor: pointer;
+      user-select: none;
+      transition: 0.2s;
+    }
+
+    .discount-toggle.active {
+      border-color: var(--warning);
+      background: rgba(255, 165, 2, 0.14);
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px dashed var(--border);
+      font-size: 0.92rem;
+    }
+
+    .summary-discount {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      color: var(--warning);
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .summary-total {
+      display: flex;
+      justify-content: space-between;
+      font-size: 1.4rem;
+      font-weight: 900;
+      color: var(--success);
+      margin: 12px 0 16px;
+    }
+
+    /* ================= الجداول والشارات ================= */
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th,
+    td {
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 700;
+      background: #0f1626;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .badge-blue { background: rgba(0, 210, 255, 0.15); color: var(--accent); }
+    .badge-orange { background: rgba(255, 107, 0, 0.15); color: var(--accent-2); }
+    .badge-yellow { background: rgba(255, 165, 2, 0.16); color: var(--warning); }
+
+    /* ================= النوافذ المنبثقة ================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 16px;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .pin-input {
+      text-align: center;
+      font-size: 1.4rem;
+      letter-spacing: 8px;
+      font-weight: 900;
+    }
+
+    .error-msg {
+      color: var(--danger);
+      font-size: 0.85rem;
+      margin-bottom: 10px;
+      min-height: 20px;
+    }
+
+    /* ================= تنسيق الطباعة ================= */
+    @media print {
+      body * { visibility: hidden; }
+      #receiptPrint,
+      #receiptPrint * { visibility: visible; }
+      #receiptPrint {
+        position: fixed;
+        top: 0;
+        right: 0;
+        width: 100%;
+        color: #000;
+        background: #fff;
+        padding: 20px;
+      }
+    }
+
+    /* ================= التجاوب مع شاشة الموبايل ================= */
+    @media (max-width: 900px) {
+      body { flex-direction: column; }
+      .sidebar {
+        position: static;
+        width: 100%;
+        height: auto;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+      }
+      .sidebar-footer {
+        width: 100%;
+        flex-direction: row;
+        margin-top: 8px;
+      }
+      .main {
+        margin-right: 0;
+        width: 100%;
+        padding: 16px;
+      }
+      .pos-grid { grid-template-columns: 1fr; }
+      .service-btn.special { grid-column: span 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- القائمة الجانبية -->
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>Z_GARAG</h1>
+      <p>Car Wash Management</p>
+    </div>
+
+    <button class="nav-btn active" onclick="showTab('pos', this)">
+      <span>🧾 كاشير وفاتورة جديدة</span>
+    </button>
+    <button class="nav-btn" onclick="showTab('dashboard', this)">
+      <span>📊 الإيرادات والتقارير</span>
+      <span class="lock-pill" data-lock-badge>مقفل</span>
+    </button>
+    <button class="nav-btn" onclick="showTab('orders', this)">
+      <span>🚘 سجل الطلبات</span>
+      <span class="lock-pill" data-lock-badge>مقفل</span>
+    </button>
+    <button class="nav-btn" onclick="showTab('expenses', this)">
+      <span>⚡ كهرباء ومياه ومصاريف</span>
+      <span class="lock-pill" data-lock-badge>مقفل</span>
+    </button>
+    <button class="nav-btn" onclick="showTab('staff', this)">
+      <span>👥 الاستف والمرتبات</span>
+      <span class="lock-pill" data-lock-badge>مقفل</span>
+    </button>
+
+    <div class="sidebar-footer">
+      <button class="btn btn-ghost btn-block" onclick="openPinModal(null)">🔑 تغيير الرقم السري</button>
+      <button class="btn btn-danger btn-block" id="lockBtn" onclick="lockAdmin()">🔒 قفل الإدارة</button>
+    </div>
+  </aside>
+
+  <!-- المحتوى الرئيسي -->
+  <main class="main">
+
+    <!-- 1. قسم الكاشير (مفتوح للعمل اليومي) -->
+    <section id="pos" class="section active">
+      <div class="page-header">
+        <h2>إنشاء طلب جديد - Z_GARAG</h2>
+        <span id="todayDate" style="color: var(--muted); font-weight: 600;"></span>
+      </div>
+
+      <div class="pos-grid">
+        <div>
+          <div class="card">
+            <h3>1. اختر نوع العربية (للغسيل العادي)</h3>
+            <div class="cars-grid" id="carsGrid"></div>
+          </div>
+
+          <div class="card">
+            <h3>2. نوع الغسلة العادية &amp; الواكس</h3>
+            <div class="services-grid">
+              <button class="service-btn" id="washFull" onclick="selectWash('full')">
+                <span>جوه وبره (حسب العربية)</span>
+                <span class="price-tag" id="fullWashPrice">200 ج</span>
+              </button>
+              <button class="service-btn" id="washOut" onclick="selectWash('out')">
+                <span>بره بس</span>
+                <span class="price-tag">100 ج</span>
+              </button>
+              <button class="service-btn" id="washIn" onclick="selectWash('in')">
+                <span>جوه بس</span>
+                <span class="price-tag">100 ج</span>
+              </button>
+              <button class="service-btn" id="waxBtn" onclick="toggleExtra('wax', 'واكس', 100, this)">
+                <span>واكس</span>
+                <span class="price-tag">100 ج</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>3. خدمات الكيماوي</h3>
+            <div class="services-grid">
+              <button class="service-btn" onclick="toggleChem('roof', 'كيماوي سقف', 500, this)">
+                <span>السقف</span><span class="price-tag">500 ج</span>
+              </button>
+              <button class="service-btn" onclick="toggleChem('floor', 'كيماوي أرضية', 400, this)">
+                <span>الأرضية</span><span class="price-tag">400 ج</span>
+              </button>
+              <button class="service-btn" onclick="toggleChem('seats', 'كيماوي كراسي', 500, this)">
+                <span>الكراسي</span><span class="price-tag">500 ج</span>
+              </button>
+              <button class="service-btn" onclick="toggleChem('fiber', 'كيماوي فيبر', 400, this)">
+                <span>الفيبر</span><span class="price-tag">400 ج</span>
+              </button>
+              <button class="service-btn" onclick="toggleChem('engine', 'كيماوي ماتور', 200, this)">
+                <span>الماتور</span><span class="price-tag">200 ج</span>
+              </button>
+              <button class="service-btn" onclick="toggleChem('rims', 'كيماوي جنوط', 300, this)">
+                <span>الجنوط</span><span class="price-tag">300 ج</span>
+              </button>
+              <button class="service-btn special" id="fullChemBtn" onclick="toggleFullChem(this)">
+                <span>🔥 العربية كاملة كيماوي (بدلاً من 2500 ج)</span>
+                <span class="price-tag" style="color: var(--accent-2);">2300 ج</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card" style="position: sticky; top: 20px;">
+            <h3>ملخص الفاتورة</h3>
+            <label for="customerName">اسم العميل أو رقم اللوحة (اختياري)</label>
+            <input type="text" id="customerName" placeholder="مثال: أحمد / س ن ج 123" />
+
+            <label for="orderWorker">العامل المسؤول (اختياري)</label>
+            <select id="orderWorker">
+              <option value="">-- اختر العامل --</option>
+            </select>
+
+            <div class="discount-toggle" id="discountToggle" onclick="toggleDiscount10()">
+              <div>
+                <strong>🏷️ خصم 10%</strong>
+                <div style="font-size: 0.78rem; color: var(--muted);">تطبيق خصم 10% على الفاتورة</div>
+              </div>
+              <input type="checkbox" id="discount10Check" style="width: auto; margin: 0;" onclick="event.stopPropagation(); toggleDiscount10();" />
+            </div>
+
+            <div id="summaryItems" style="margin: 14px 0; min-height: 90px;">
+              <p style="color: var(--muted); font-size: 0.9rem;">اختر الخدمات لعرض الفاتورة...</p>
+            </div>
+
+            <div class="summary-discount" id="discountRow" style="display: none;">
+              <span>الخصم (10%):</span>
+              <span id="discountAmount">-0 ج</span>
+            </div>
+
+            <div class="summary-total">
+              <span>الإجمالي:</span>
+              <span id="orderTotal">0 ج</span>
+            </div>
+
+            <button class="btn btn-block" onclick="saveOrder()">✅ تأكيد وحفظ الفاتورة</button>
+            <button class="btn btn-orange btn-block" style="margin-top: 10px;" onclick="resetPOS()">🔄 مسح الفاتورة</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. قسم الإيرادات والتقارير (محمي برقم سري) -->
+    <section id="dashboard" class="section">
+      <div class="page-header">
+        <h2>لوحة الإيرادات والتقارير</h2>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card"><span>إيراد اليوم</span><h3 id="statTodayRev">0 ج</h3></div>
+        <div class="stat-card orange"><span>إيراد الشهر الحالي</span><h3 id="statMonthRev">0 ج</h3></div>
+        <div class="stat-card yellow"><span>كهرباء ومياه (الشهر)</span><h3 id="statMonthUtility">0 ج</h3></div>
+        <div class="stat-card green"><span>صافي الشهر</span><h3 id="statMonthNet">0 ج</h3></div>
+        <div class="stat-card red"><span>مسحوبات الاستف (الشهر)</span><h3 id="statMonthWithdraw">0 ج</h3></div>
+      </div>
+
+      <div class="card">
+        <h3>تحليل الإيرادات لآخر 7 أيام</h3>
+        <canvas id="revenueChart" height="100"></canvas>
+      </div>
+    </section>
+
+    <!-- 3. سجل الطلبات (محمي برقم سري) -->
+    <section id="orders" class="section">
+      <div class="page-header">
+        <h2>سجل الطلبات والفواتير</h2>
+        <input type="text" id="orderSearch" placeholder="ابحث برقم اللوحة أو الخدمة..." style="max-width: 260px; margin: 0;" oninput="renderOrders()" />
+      </div>
+
+      <div class="card table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>التاريخ والوقت</th>
+              <th>العميل / اللوحة</th>
+              <th>العربية</th>
+              <th>الخدمات</th>
+              <th>العامل</th>
+              <th>الخصم</th>
+              <th>الإجمالي</th>
+              <th>إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="ordersTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. الكهرباء والمياه والمصاريف (محمي برقم سري) -->
+    <section id="expenses" class="section">
+      <div class="page-header">
+        <h2>الكهرباء والمياه والمصاريف</h2>
+      </div>
+
+      <div class="card">
+        <h3>تسجيل فاتورة كهرباء أو مياه</h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end;">
+          <div>
+            <label for="expenseType">النوع</label>
+            <select id="expenseType" style="margin: 0;">
+              <option value="كهرباء">⚡ كهرباء</option>
+              <option value="مياه">💧 مياه</option>
+            </select>
+          </div>
+          <div>
+            <label for="expenseAmount">المبلغ (ج)</label>
+            <input type="number" id="expenseAmount" placeholder="مثال: 650" style="margin: 0;" />
+          </div>
+          <div>
+            <label for="expenseNote">ملاحظة (اختياري)</label>
+            <input type="text" id="expenseNote" placeholder="مثال: فاتورة ديسمبر" style="margin: 0;" />
+          </div>
+          <div>
+            <button class="btn btn-block" onclick="addExpense()">➕ إضافة المصروف</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>التاريخ</th>
+              <th>البند</th>
+              <th>ملاحظة</th>
+              <th>المبلغ</th>
+              <th>إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="expensesTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. الاستف والمرتبات (محمي برقم سري) -->
+    <section id="staff" class="section">
+      <div class="page-header">
+        <h2>إدارة الاستف والمرتبات</h2>
+      </div>
+
+      <div class="card">
+        <h3>إضافة موظف جديد</h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end;">
+          <div>
+            <label for="staffName">اسم الموظف</label>
+            <input type="text" id="staffName" placeholder="مثال: محمد علي" style="margin: 0;" />
+          </div>
+          <div>
+            <label for="staffRole">الوظيفة</label>
+            <input type="text" id="staffRole" placeholder="مثال: فني غسيل / كيماوي" style="margin: 0;" />
+          </div>
+          <div>
+            <label for="staffSalary">المرتب الشهري (ج)</label>
+            <input type="number" id="staffSalary" placeholder="4000" style="margin: 0;" />
+          </div>
+          <div>
+            <button class="btn btn-block" onclick="addStaff()">➕ إضافة للاستف</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>الاسم</th>
+              <th>الوظيفة</th>
+              <th>المرتب الأساسي</th>
+              <th>المسحوبات (سلف)</th>
+              <th>أيام الغياب / الإجازة</th>
+              <th>الصافي المتبقي</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="staffTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- نافذة تسجيل السلفة أو الإجازة -->
+  <div class="modal-overlay" id="staffModal">
+    <div class="modal">
+      <h3 id="modalTitle" style="margin-bottom: 14px; color: var(--accent);">تسجيل سلفة</h3>
+      <label id="modalLabel" for="modalAmount">المبلغ (ج)</label>
+      <input type="number" id="modalAmount" placeholder="أدخل القيمة" />
+      <label for="modalNote">ملاحظة (اختياري)</label>
+      <input type="text" id="modalNote" placeholder="السبب أو التاريخ" />
+      <div style="display: flex; gap: 10px;">
+        <button class="btn btn-block" onclick="submitStaffAction()">حفظ</button>
+        <button class="btn btn-danger btn-block" onclick="closeModal()">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- شاشة الدخول بالرقم السري / تغيير الرقم السري -->
+  <div class="modal-overlay" id="pinModal">
+    <div class="modal">
+      <h3 id="pinModalTitle" style="margin-bottom: 8px; color: var(--accent);">🔒 دخول لوحة الإدارة</h3>
+      <p id="pinModalDesc" style="color: var(--muted); font-size: 0.88rem; margin-bottom: 14px;">
+        أدخل الرقم السري لعرض الإيرادات والمصاريف والاستف (الافتراضي: 1234).
+      </p>
+
+      <div id="pinVerifyBox">
+        <label for="pinInput">الرقم السري</label>
+        <input type="password" id="pinInput" class="pin-input" maxlength="8" placeholder="••••" onkeydown="if(event.key==='Enter') verifyPin();" />
+      </div>
+
+      <div id="pinChangeBox" style="display: none;">
+        <label for="oldPinInput">الرقم السري الحالي</label>
+        <input type="password" id="oldPinInput" class="pin-input" maxlength="8" placeholder="••••" />
+        <label for="newPinInput">الرقم السري الجديد (4 أرقام على الأقل)</label>
+        <input type="password" id="newPinInput" class="pin-input" maxlength="8" placeholder="••••" />
+      </div>
+
+      <div class="error-msg" id="pinError"></div>
+
+      <div style="display: flex; gap: 10px;">
+        <button class="btn btn-block" id="pinSubmitBtn" onclick="verifyPin()">دخول</button>
+        <button class="btn btn-ghost btn-block" onclick="closePinModal()">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- قالب طباعة الإيصال -->
+  <div id="receiptPrint" style="display: none;"></div>
+
+  <script>
+    // ================= البيانات الأساسية =================
+    const CAR_TYPES = [
+      { id: 'sedan', name: 'Sedan', label: 'سيدان', price: 200, img: 'https://images.unsplash.com/photo-1550355291-bbee04a92027?auto=format&fit=crop&w=400&q=60' },
+      { id: 'suv', name: 'SUV', label: 'إس يو في', price: 230, img: 'https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=400&q=60' },
+      { id: '4x4', name: '4x4', label: 'دفع رباعي', price: 260, img: 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=400&q=60' },
+      { id: 'pickup', name: 'نص نقل', label: 'بيك أب', price: 290, img: 'https://images.unsplash.com/photo-1559416523-140ddc3d238c?auto=format&fit=crop&w=400&q=60' }
+    ];
+
+    const PROTECTED_TABS = ['dashboard', 'orders', 'expenses', 'staff'];
+    const DEFAULT_PIN = '1234';
+
+    let orders = JSON.parse(localStorage.getItem('zgarag_orders') || '[]');
+    let staff = JSON.parse(localStorage.getItem('zgarag_staff') || '[]');
+    let expenses = JSON.parse(localStorage.getItem('zgarag_expenses') || '[]');
+    let adminPin = localStorage.getItem('zgarag_admin_pin') || DEFAULT_PIN;
+
+    let isAdminUnlocked = false;
+    let pendingTabId = null;
+    let pendingTabBtn = null;
+    let isChangingPin = false;
+
+    let selectedCar = CAR_TYPES[0];
+    let selectedWash = null;
+    let selectedExtras = [];
+    let selectedChem = [];
+    let isFullChem = false;
+    let hasDiscount10 = false;
+    let activeStaffId = null;
+    let activeStaffAction = null;
+    let revChart = null;
+
+    document.getElementById('todayDate').textContent = new Date().toLocaleDateString('ar-EG', {
+      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+    });
+
+    renderCars();
+    renderStaff();
+    renderOrders();
+    renderExpenses();
+    updateLockUI();
+
+    // ================= حماية الأقسام بالرقم السري =================
+    function updateLockUI() {
+      document.querySelectorAll('[data-lock-badge]').forEach(badge => {
+        badge.textContent = isAdminUnlocked ? 'مفتوح' : 'مقفل';
+        badge.classList.toggle('unlocked', isAdminUnlocked);
+      });
+    }
+
+    function showTab(id, btn) {
+      if (PROTECTED_TABS.includes(id) && !isAdminUnlocked) {
+        pendingTabId = id;
+        pendingTabBtn = btn;
+        openPinModal(false);
+        return;
+      }
+      activateTab(id, btn);
+    }
+
+    function activateTab(id, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      if (btn) btn.classList.add('active');
+      if (id === 'dashboard') updateDashboard();
+    }
+
+    function openPinModal(changeMode) {
+      isChangingPin = (changeMode === null) ? true : false;
+      const title = document.getElementById('pinModalTitle');
+      const desc = document.getElementById('pinModalDesc');
+      const verifyBox = document.getElementById('pinVerifyBox');
+      const changeBox = document.getElementById('pinChangeBox');
+      const submitBtn = document.getElementById('pinSubmitBtn');
+      const errorEl = document.getElementById('pinError');
+
+      errorEl.textContent = '';
+      document.getElementById('pinInput').value = '';
+      document.getElementById('oldPinInput').value = '';
+      document.getElementById('newPinInput').value = '';
+
+      if (isChangingPin) {
+        title.textContent = '🔑 تغيير الرقم السري للإدارة';
+        desc.textContent = 'أدخل الرقم السري الحالي ثم اختر رقمًا سريًا جديدًا (4 أرقام على الأقل).';
+        verifyBox.style.display = 'none';
+        changeBox.style.display = 'block';
+        submitBtn.textContent = 'حفظ الرقم الجديد';
+        submitBtn.onclick = changePin;
+      } else {
+        title.textContent = '🔒 دخول لوحة الإدارة';
+        desc.textContent = 'أدخل الرقم السري لعرض الإيرادات والمصاريف والاستف (الافتراضي: 1234).';
+        verifyBox.style.display = 'block';
+        changeBox.style.display = 'none';
+        submitBtn.textContent = 'دخول';
+        submitBtn.onclick = verifyPin;
+      }
+
+      document.getElementById('pinModal').classList.add('open');
+      setTimeout(() => {
+        (isChangingPin ? document.getElementById('oldPinInput') : document.getElementById('pinInput')).focus();
+      }, 60);
+    }
+
+    function closePinModal() {
+      document.getElementById('pinModal').classList.remove('open');
+      pendingTabId = null;
+      pendingTabBtn = null;
+    }
+
+    function verifyPin() {
+      const entered = document.getElementById('pinInput').value.trim();
+      const errorEl = document.getElementById('pinError');
+      if (entered !== adminPin) {
+        errorEl.textContent = 'الرقم السري غير صحيح.';
+        return;
+      }
+      isAdminUnlocked = true;
+      updateLockUI();
+      const targetId = pendingTabId || 'dashboard';
+      const targetBtn = pendingTabBtn || document.querySelectorAll('.nav-btn')[1];
+      closePinModal();
+      activateTab(targetId, targetBtn);
+    }
+
+    function changePin() {
+      const oldPin = document.getElementById('oldPinInput').value.trim();
+      const newPin = document.getElementById('newPinInput').value.trim();
+      const errorEl = document.getElementById('pinError');
+
+      if (oldPin !== adminPin) {
+        errorEl.textContent = 'الرقم السري الحالي غير صحيح.';
+        return;
+      }
+      if (newPin.length < 4) {
+        errorEl.textContent = 'الرقم الجديد يجب أن يكون 4 خانات على الأقل.';
+        return;
+      }
+      adminPin = newPin;
+      localStorage.setItem('zgarag_admin_pin', adminPin);
+      closePinModal();
+      alert('تم تحديث الرقم السري بنجاح.');
+    }
+
+    function lockAdmin() {
+      isAdminUnlocked = false;
+      updateLockUI();
+      const activeSection = document.querySelector('.section.active')?.id;
+      if (PROTECTED_TABS.includes(activeSection)) {
+        activateTab('pos', document.querySelectorAll('.nav-btn')[0]);
+      }
+      alert('تم قفل لوحة الإدارة.');
+    }
+
+    // ================= دوال الكاشير والفاتورة =================
+    function renderCars() {
+      const grid = document.getElementById('carsGrid');
+      grid.innerHTML = CAR_TYPES.map(car => `
+        <div class="car-option ${selectedCar.id === car.id ? 'selected' : ''}" onclick="selectCar('${car.id}')">
+          <img src="${car.img}" alt="${car.name}">
+          <div class="car-name">${car.name}</div>
+          <div class="car-price">${car.price} ج</div>
+        </div>
+      `).join('');
+      document.getElementById('fullWashPrice').textContent = selectedCar.price + ' ج';
+    }
+
+    function selectCar(id) {
+      selectedCar = CAR_TYPES.find(c => c.id === id);
+      renderCars();
+      updateSummary();
+    }
+
+    function selectWash(type) {
+      selectedWash = selectedWash === type ? null : type;
+      document.getElementById('washFull').classList.toggle('selected', selectedWash === 'full');
+      document.getElementById('washOut').classList.toggle('selected', selectedWash === 'out');
+      document.getElementById('washIn').classList.toggle('selected', selectedWash === 'in');
+      updateSummary();
+    }
+
+    function toggleExtra(id, name, price, btn) {
+      const idx = selectedExtras.findIndex(e => e.id === id);
+      if (idx > -1) { selectedExtras.splice(idx, 1); btn.classList.remove('selected'); }
+      else { selectedExtras.push({ id, name, price }); btn.classList.add('selected'); }
+      updateSummary();
+    }
+
+    function toggleChem(id, name, price, btn) {
+      if (isFullChem) {
+        isFullChem = false;
+        document.getElementById('fullChemBtn').classList.remove('selected');
+      }
+      const idx = selectedChem.findIndex(c => c.id === id);
+      if (idx > -1) { selectedChem.splice(idx, 1); btn.classList.remove('selected'); }
+      else { selectedChem.push({ id, name, price }); btn.classList.add('selected'); }
+      updateSummary();
+    }
+
+    function toggleFullChem(btn) {
+      isFullChem = !isFullChem;
+      btn.classList.toggle('selected', isFullChem);
+      if (isFullChem) {
+        selectedChem = [];
+        document.querySelectorAll('.service-btn').forEach(b => {
+          if (b.getAttribute('onclick')?.includes('toggleChem')) b.classList.remove('selected');
+        });
+      }
+      updateSummary();
+    }
+
+    function toggleDiscount10() {
+      hasDiscount10 = !hasDiscount10;
+      document.getElementById('discount10Check').checked = hasDiscount10;
+      document.getElementById('discountToggle').classList.toggle('active', hasDiscount10);
+      updateSummary();
+    }
+
+    function buildInvoiceItems() {
+      const items = [];
+      if (selectedWash === 'full') items.push({ name: `غسيل جوه وبره (${selectedCar.name})`, price: selectedCar.price });
+      if (selectedWash === 'out') items.push({ name: `غسيل بره بس (${selectedCar.name})`, price: 100 });
+      if (selectedWash === 'in') items.push({ name: `غسيل جوه بس (${selectedCar.name})`, price: 100 });
+      selectedExtras.forEach(e => items.push({ name: e.name, price: e.price }));
+      if (isFullChem) items.push({ name: 'العربية كاملة كيماوي (عرض خاص)', price: 2300 });
+      else selectedChem.forEach(c => items.push({ name: c.name, price: c.price }));
+      return items;
+    }
+
+    function updateSummary() {
+      const items = buildInvoiceItems();
+      const box = document.getElementById('summaryItems');
+      const discountRow = document.getElementById('discountRow');
+      if (items.length === 0) {
+        box.innerHTML = '<p style="color: var(--muted); font-size: 0.9rem;">اختر الخدمات لعرض الفاتورة...</p>';
+        discountRow.style.display = 'none';
+        document.getElementById('orderTotal').textContent = '0 ج';
+        return;
+      }
+      const subtotal = items.reduce((sum, i) => sum + i.price, 0);
+      const discount = hasDiscount10 ? Math.round(subtotal * 0.1) : 0;
+      const total = subtotal - discount;
+
+      box.innerHTML = items.map(i => `<div class="summary-row"><span>${i.name}</span><strong>${i.price} ج</strong></div>`).join('');
+      discountRow.style.display = hasDiscount10 ? 'flex' : 'none';
+      document.getElementById('discountAmount').textContent = `-${discount} ج`;
+      document.getElementById('orderTotal').textContent = total + ' ج';
+    }
+
+    function resetPOS() {
+      selectedWash = null; selectedExtras = []; selectedChem = []; isFullChem = false; hasDiscount10 = false;
+      document.getElementById('discount10Check').checked = false;
+      document.getElementById('discountToggle').classList.remove('active');
+      document.getElementById('customerName').value = '';
+      document.querySelectorAll('.service-btn').forEach(b => b.classList.remove('selected'));
+      updateSummary();
+    }
+
+    function saveOrder() {
+      const items = buildInvoiceItems();
+      if (items.length === 0) return alert('اختر خدمة واحدة على الأقل!');
+      const subtotal = items.reduce((sum, i) => sum + i.price, 0);
+      const discount = hasDiscount10 ? Math.round(subtotal * 0.1) : 0;
+      const total = subtotal - discount;
+
+      orders.unshift({
+        id: Date.now(),
+        date: new Date().toISOString(),
+        customer: document.getElementById('customerName').value.trim() || 'عميل نقدي',
+        car: selectedCar.name,
+        worker: document.getElementById('orderWorker').value || '-',
+        items, subtotal, discount, total
+      });
+      localStorage.setItem('zgarag_orders', JSON.stringify(orders));
+      renderOrders();
+      if (isAdminUnlocked) updateDashboard();
+      alert(`تم حفظ الفاتورة بنجاح! الإجمالي: ${total} ج`);
+      resetPOS();
+    }
+
+    // ================= سجل الطلبات والطباعة =================
+    function renderOrders() {
+      const q = (document.getElementById('orderSearch')?.value || '').toLowerCase();
+      const tbody = document.getElementById('ordersTableBody');
+      const filtered = orders.filter(o =>
+        o.customer.toLowerCase().includes(q) ||
+        o.car.toLowerCase().includes(q) ||
+        o.items.some(i => i.name.toLowerCase().includes(q))
+      );
+
+      tbody.innerHTML = filtered.map((o, idx) => {
+        const d = new Date(o.date);
+        return `
+          <tr>
+            <td>${filtered.length - idx}</td>
+            <td>${d.toLocaleDateString('ar-EG')} ${d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}</td>
+            <td>${o.customer}</td>
+            <td><span class="badge badge-blue">${o.car}</span></td>
+            <td>${o.items.map(i => i.name).join(' + ')}</td>
+            <td>${o.worker}</td>
+            <td>${o.discount ? `<span class="badge badge-yellow">-${o.discount} ج</span>` : '-'}</td>
+            <td style="color: var(--success); font-weight: 800;">${o.total} ج</td>
+            <td>
+              <button class="btn btn-success" onclick="printOrder(${o.id})">🖨️</button>
+              <button class="btn btn-danger" onclick="deleteOrder(${o.id})">حذف</button>
+            </td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--muted);">لا توجد طلبات مسجلة</td></tr>';
+    }
+
+    function deleteOrder(id) {
+      if (!confirm('متأكد من حذف الفاتورة؟')) return;
+      orders = orders.filter(o => o.id !== id);
+      localStorage.setItem('zgarag_orders', JSON.stringify(orders));
+      renderOrders();
+      updateDashboard();
+    }
+
+    function printOrder(id) {
+      const o = orders.find(x => x.id === id);
+      if (!o) return;
+      const box = document.getElementById('receiptPrint');
+      box.style.display = 'block';
+      box.innerHTML = `
+        <div style="text-align:center; font-family: Cairo, sans-serif;">
+          <h2>Z_GARAG</h2>
+          <p>مغسلة سيارات وكيماوي</p>
+          <hr style="margin:10px 0;">
+          <p>العميل: ${o.customer} | العربية: ${o.car}</p>
+          <p>التاريخ: ${new Date(o.date).toLocaleString('ar-EG')}</p>
+          <hr style="margin:10px 0;">
+          ${o.items.map(i => `<div style="display:flex;justify-content:space-between;margin:6px 0;"><span>${i.name}</span><span>${i.price} ج</span></div>`).join('')}
+          ${o.discount ? `<div style="display:flex;justify-content:space-between;margin:6px 0;"><span>خصم 10%</span><span>-${o.discount} ج</span></div>` : ''}
+          <hr style="margin:10px 0;">
+          <h3>الإجمالي: ${o.total} ج</h3>
+        </div>
+      `;
+      window.print();
+      box.style.display = 'none';
+    }
+
+    // ================= إدارة الكهرباء والمياه =================
+    function addExpense() {
+      const type = document.getElementById('expenseType').value;
+      const amount = Number(document.getElementById('expenseAmount').value);
+      const note = document.getElementById('expenseNote').value.trim() || '-';
+      if (!amount || amount <= 0) return alert('أدخل مبلغ صحيح!');
+      expenses.unshift({ id: Date.now(), date: new Date().toISOString(), type, amount, note });
+      localStorage.setItem('zgarag_expenses', JSON.stringify(expenses));
+      document.getElementById('expenseAmount').value = '';
+      document.getElementById('expenseNote').value = '';
+      renderExpenses();
+      updateDashboard();
+    }
+
+    function renderExpenses() {
+      const tbody = document.getElementById('expensesTableBody');
+      tbody.innerHTML = expenses.map((e, idx) => {
+        const d = new Date(e.date);
+        return `
+          <tr>
+            <td>${expenses.length - idx}</td>
+            <td>${d.toLocaleDateString('ar-EG')}</td>
+            <td><span class="badge ${e.type === 'كهرباء' ? 'badge-yellow' : 'badge-blue'}">${e.type}</span></td>
+            <td>${e.note}</td>
+            <td style="color: var(--danger); font-weight: 800;">${e.amount} ج</td>
+            <td><button class="btn btn-danger" onclick="deleteExpense(${e.id})">حذف</button></td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">لا توجد مصاريف كهرباء أو مياه مسجلة</td></tr>';
+    }
+
+    function deleteExpense(id) {
+      if (!confirm('حذف هذا المصروف؟')) return;
+      expenses = expenses.filter(e => e.id !== id);
+      localStorage.setItem('zgarag_expenses', JSON.stringify(expenses));
+      renderExpenses();
+      updateDashboard();
+    }
+
+    // ================= إدارة الاستف والسلف والإجازات =================
+    function addStaff() {
+      const name = document.getElementById('staffName').value.trim();
+      const role = document.getElementById('staffRole').value.trim() || 'عامل مغسلة';
+      const salary = Number(document.getElementById('staffSalary').value);
+      if (!name || !salary) return alert('من فضلك أدخل اسم الموظف والمرتب!');
+      staff.push({ id: Date.now(), name, role, salary, withdrawals: [], absences: [] });
+      localStorage.setItem('zgarag_staff', JSON.stringify(staff));
+      document.getElementById('staffName').value = '';
+      document.getElementById('staffRole').value = '';
+      document.getElementById('staffSalary').value = '';
+      renderStaff();
+    }
+
+    function renderStaff() {
+      const tbody = document.getElementById('staffTableBody');
+      const select = document.getElementById('orderWorker');
+      select.innerHTML = '<option value="">-- اختر العامل --</option>' +
+        staff.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
+
+      tbody.innerHTML = staff.map(s => {
+        const totalW = s.withdrawals.reduce((a, b) => a + b.amount, 0);
+        const totalAbs = s.absences.reduce((a, b) => a + b.days, 0);
+        const net = s.salary - totalW;
+        return `
+          <tr>
+            <td><strong>${s.name}</strong></td>
+            <td>${s.role}</td>
+            <td>${s.salary} ج</td>
+            <td style="color: var(--warning); font-weight: 700;">${totalW} ج</td>
+            <td><span class="badge badge-orange">${totalAbs} يوم</span></td>
+            <td style="color: var(--success); font-weight: 800;">${net} ج</td>
+            <td style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-warning" onclick="openModal(${s.id}, 'withdraw')">💸 سلفة</button>
+              <button class="btn btn-success" onclick="openModal(${s.id}, 'absence')">📅 إجازة</button>
+              <button class="btn btn-danger" onclick="deleteStaff(${s.id})">حذف</button>
+            </td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">لم يتم إضافة موظفين بعد</td></tr>';
+    }
+
+    function openModal(id, type) {
+      activeStaffId = id;
+      activeStaffAction = type;
+      const person = staff.find(s => s.id === id);
+      document.getElementById('modalTitle').textContent = type === 'withdraw' ? `تسجيل سلفة لـ ${person.name}` : `تسجيل إجازة / غياب لـ ${person.name}`;
+      document.getElementById('modalLabel').textContent = type === 'withdraw' ? 'المبلغ المسحوب (ج)' : 'عدد الأيام';
+      document.getElementById('modalAmount').value = '';
+      document.getElementById('modalNote').value = '';
+      document.getElementById('staffModal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('staffModal').classList.remove('open');
+    }
+
+    function submitStaffAction() {
+      const val = Number(document.getElementById('modalAmount').value);
+      const note = document.getElementById('modalNote').value.trim();
+      if (!val || val <= 0) return alert('أدخل رقم صحيح!');
+      const person = staff.find(s => s.id === activeStaffId);
+      if (activeStaffAction === 'withdraw') person.withdrawals.push({ amount: val, note, date: new Date().toISOString() });
+      else person.absences.push({ days: val, note, date: new Date().toISOString() });
+      localStorage.setItem('zgarag_staff', JSON.stringify(staff));
+      closeModal();
+      renderStaff();
+      updateDashboard();
+    }
+
+    function deleteStaff(id) {
+      if (!confirm('حذف الموظف من الاستف؟')) return;
+      staff = staff.filter(s => s.id !== id);
+      localStorage.setItem('zgarag_staff', JSON.stringify(staff));
+      renderStaff();
+      updateDashboard();
+    }
+
+    // ================= لوحة الإيرادات والرسم البياني =================
+    function updateDashboard() {
+      const now = new Date();
+      const todayStr = now.toDateString();
+      const month = now.getMonth();
+      const year = now.getFullYear();
+
+      const todayOrders = orders.filter(o => new Date(o.date).toDateString() === todayStr);
+      const monthOrders = orders.filter(o => {
+        const d = new Date(o.date);
+        return d.getMonth() === month && d.getFullYear() === year;
+      });
+
+      const todayRev = todayOrders.reduce((s, o) => s + o.total, 0);
+      const monthRev = monthOrders.reduce((s, o) => s + o.total, 0);
+
+      const monthUtility = expenses
+        .filter(e => {
+          const d = new Date(e.date);
+          return d.getMonth() === month && d.getFullYear() === year;
+        })
+        .reduce((s, e) => s + e.amount, 0);
+
+      let monthWithdraw = 0;
+      staff.forEach(st => {
+        st.withdrawals.forEach(w => {
+          const d = new Date(w.date);
+          if (d.getMonth() === month && d.getFullYear() === year) monthWithdraw += w.amount;
+        });
+      });
+
+      const monthNet = monthRev - monthUtility - monthWithdraw;
+
+      document.getElementById('statTodayRev').textContent = todayRev + ' ج';
+      document.getElementById('statMonthRev').textContent = monthRev + ' ج';
+      document.getElementById('statMonthUtility').textContent = monthUtility + ' ج';
+      document.getElementById('statMonthNet').textContent = monthNet + ' ج';
+      document.getElementById('statMonthWithdraw').textContent = monthWithdraw + ' ج';
+
+      const labels = [];
+      const data = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        labels.push(d.toLocaleDateString('ar-EG', { weekday: 'short', day: 'numeric' }));
+        const dayTotal = orders
+          .filter(o => new Date(o.date).toDateString() === d.toDateString())
+          .reduce((s, o) => s + o.total, 0);
+        data.push(dayTotal);
+      }
+
+      if (revChart) revChart.destroy();
+      const ctx = document.getElementById('revenueChart').getContext('2d');
+      revChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'الإيراد اليومي (ج)',
+            data,
+            backgroundColor: 'rgba(0, 210, 255, 0.65)',
+            borderColor: '#00d2ff',
+            borderWidth: 1.5,
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { labels: { color: '#f1f5f9' } } },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+            y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+          }
+        }
+      });
+    }
+  </script>
+</body>
+</html>
