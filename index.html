@@ -1277,12 +1277,17 @@
       activeStaffId = id;
       activeStaffAction = type;
       const person = staff.find(s => s.id === id);
-      document.getElementById('modalTitle').textContent = type === 'withdraw' ? `تسجيل سلفة لـ ${person.name}` : `تسجيل إجازة / غياب لـ ${person.name}`;
-      document.getElementById('modalLabel').textContent = type === 'withdraw' ? 'المبلغ المسحوب (ج)' : 'عدد الأيام';
+      document.getElementById('modalTitle').textContent =
+        type === 'withdraw' ? `تعديل سلفة لـ ${person.name}` : `تعديل إجازة / غياب لـ ${person.name}`;
+      document.getElementById('modalLabel').textContent =
+        type === 'withdraw'
+          ? 'المبلغ (موجب للزيادة، سالب للتقليل مثلاً -200)'
+          : 'عدد الأيام (موجب للزيادة، سالب للتقليل مثلاً -1)';
       document.getElementById('modalAmount').value = '';
       document.getElementById('modalNote').value = '';
       document.getElementById('staffModal').classList.add('open');
     }
+
 
     function closeModal() {
       document.getElementById('staffModal').classList.remove('open');
