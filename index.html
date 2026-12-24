@@ -1239,7 +1239,7 @@
       renderStaff();
     }
 
-    function renderStaff() {
+        function renderStaff() {
       const tbody = document.getElementById('staffTableBody');
       const select = document.getElementById('orderWorker');
       select.innerHTML = '<option value="">-- اختر العامل --</option>' +
@@ -1248,14 +1248,19 @@
       tbody.innerHTML = staff.map(s => {
         const totalW = s.withdrawals.reduce((a, b) => a + b.amount, 0);
         const totalAbs = s.absences.reduce((a, b) => a + b.days, 0);
-        const net = s.salary - totalW;
+        const dailyRate = s.salary / 30;
+        const absenceDeduction = Math.round(totalAbs * dailyRate);
+        const net = Math.max(0, s.salary - totalW - absenceDeduction);
         return `
           <tr>
             <td><strong>${s.name}</strong></td>
             <td>${s.role}</td>
             <td>${s.salary} ج</td>
             <td style="color: var(--warning); font-weight: 700;">${totalW} ج</td>
-            <td><span class="badge badge-orange">${totalAbs} يوم</span></td>
+            <td>
+              <span class="badge badge-orange">${totalAbs} يوم</span>
+              <div style="font-size:0.76rem;color:var(--danger);margin-top:3px;">خصم: -${absenceDeduction} ج</div>
+            </td>
             <td style="color: var(--success); font-weight: 800;">${net} ج</td>
             <td style="display:flex; gap:6px; flex-wrap:wrap;">
               <button class="btn btn-warning" onclick="openModal(${s.id}, 'withdraw')">💸 سلفة</button>
@@ -1266,6 +1271,7 @@
         `;
       }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">لم يتم إضافة موظفين بعد</td></tr>';
     }
+
 
     function openModal(id, type) {
       activeStaffId = id;
