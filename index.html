@@ -1288,18 +1288,42 @@
       document.getElementById('staffModal').classList.remove('open');
     }
 
-    function submitStaffAction() {
+        function submitStaffAction() {
       const val = Number(document.getElementById('modalAmount').value);
       const note = document.getElementById('modalNote').value.trim();
-      if (!val || val <= 0) return alert('أدخل رقم صحيح!');
+      if (!val || Number.isNaN(val)) return alert('أدخل رقم صحيح (موجب للزيادة أو سالب للتقليل)!');
+
       const person = staff.find(s => s.id === activeStaffId);
-      if (activeStaffAction === 'withdraw') person.withdrawals.push({ amount: val, note, date: new Date().toISOString() });
-      else person.absences.push({ days: val, note, date: new Date().toISOString() });
+      if (!person) return;
+
+      if (activeStaffAction === 'withdraw') {
+        const currentW = person.withdrawals.reduce((a, b) => a + b.amount, 0);
+        if (currentW + val < 0) {
+          return alert(`لا يمكن تقليل المسحوبات بأكثر من الموجود (${currentW} ج).`);
+        }
+        person.withdrawals.push({
+          amount: val,
+          note: note || (val < 0 ? 'تسوية / رد سلفة' : 'سلفة'),
+          date: new Date().toISOString()
+        });
+      } else {
+        const currentAbs = person.absences.reduce((a, b) => a + b.days, 0);
+        if (currentAbs + val < 0) {
+          return alert(`لا يمكن تقليل أيام الإجازة بأكثر من الموجود (${currentAbs} يوم).`);
+        }
+        person.absences.push({
+          days: val,
+          note: note || (val < 0 ? 'خصم أيام إجازة' : 'إجازة / غياب'),
+          date: new Date().toISOString()
+        });
+      }
+
       localStorage.setItem('zgarag_staff', JSON.stringify(staff));
       closeModal();
       renderStaff();
       updateDashboard();
     }
+
 
     function deleteStaff(id) {
       if (!confirm('حذف الموظف من الاستف؟')) return;
