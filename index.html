@@ -621,6 +621,9 @@
             <h3>ملخص الفاتورة</h3>
             <label for="customerName">اسم العميل أو رقم اللوحة (اختياري)</label>
             <input type="text" id="customerName" placeholder="مثال: أحمد / س ن ج 123" />
+            <label for="customerPhone">رقم العميل (اختياري)</label>
+            <input type="tel" id="customerPhone" placeholder="مثال: 01016186033" inputmode="tel" />
+
 
             <label for="orderWorker">العامل المسؤول (اختياري)</label>
             <select id="orderWorker">
@@ -1098,6 +1101,8 @@
       document.getElementById('discount10Check').checked = false;
       document.getElementById('discountToggle').classList.remove('active');
       document.getElementById('customerName').value = '';
+      document.getElementById('customerPhone').value = '';
+
       document.querySelectorAll('.service-btn').forEach(b => b.classList.remove('selected'));
       updateSummary();
     }
@@ -1113,6 +1118,8 @@
         id: Date.now(),
         date: new Date().toISOString(),
         customer: document.getElementById('customerName').value.trim() || 'عميل نقدي',
+        phone: document.getElementById('customerPhone').value.trim() || '-',
+
         car: selectedCar.name,
         worker: document.getElementById('orderWorker').value || '-',
         items, subtotal, discount, total
@@ -1140,7 +1147,8 @@
           <tr>
             <td>${filtered.length - idx}</td>
             <td>${d.toLocaleDateString('ar-EG')} ${d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}</td>
-            <td>${o.customer}</td>
+            <td>${o.customer}<div style="font-size:0.78rem;color:var(--muted);">${o.phone || '-'}</div></td>
+
             <td><span class="badge badge-blue">${o.car}</span></td>
             <td>${o.items.map(i => i.name).join(' + ')}</td>
             <td>${o.worker}</td>
@@ -1173,7 +1181,8 @@
           <h2>Z_GARAG</h2>
           <p>مغسلة سيارات وكيماوي</p>
           <hr style="margin:10px 0;">
-          <p>العميل: ${o.customer} | العربية: ${o.car}</p>
+          <p>العميل: ${o.customer} | الرقم: ${o.phone || '-'} | العربية: ${o.car}</p>
+
           <p>التاريخ: ${new Date(o.date).toLocaleString('ar-EG')}</p>
           <hr style="margin:10px 0;">
           ${o.items.map(i => `<div style="display:flex;justify-content:space-between;margin:6px 0;"><span>${i.name}</span><span>${i.price} ج</span></div>`).join('')}
