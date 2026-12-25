@@ -843,6 +843,24 @@
       </div>
     </div>
   </div>
+  <div class="modal-overlay" id="paymentModal">
+  <div class="modal">
+    <h3 style="margin-bottom:8px;color:var(--accent);">اختر طريقة الدفع</h3>
+    <p id="paymentTotalText" style="color:var(--success);font-weight:800;font-size:1.15rem;margin-bottom:14px;"></p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+      <button class="btn btn-success" onclick="choosePaymentMethod('كاش')">كاش</button>
+      <button class="btn" onclick="toggleDigitalOptions()">InstaPay / Vf_cash</button>
+    </div>
+    <div id="digitalSubOptions" style="display:none;background:#0f1626;border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:14px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <button class="btn btn-warning" onclick="choosePaymentMethod('InstaPay')">InstaPay</button>
+        <button class="btn btn-orange" onclick="choosePaymentMethod('Vf_cash')">Vf_cash</button>
+      </div>
+    </div>
+    <button class="btn btn-ghost btn-block" onclick="closePaymentModal()">إلغاء</button>
+  </div>
+</div>
+
 
   <!-- قالب طباعة الإيصال -->
   <div id="receiptPrint" style="display: none;"></div>
@@ -1107,12 +1125,41 @@
       updateSummary();
     }
 
-    function saveOrder() {
-      const items = buildInvoiceItems();
-      if (items.length === 0) return alert('اختر خدمة واحدة على الأقل!');
-      const subtotal = items.reduce((sum, i) => sum + i.price, 0);
-      const discount = hasDiscount10 ? Math.round(subtotal * 0.1) : 0;
-      const total = subtotal - discount;
+   let pendingOrderDraft = null;
+function saveOrder() {
+  const items = buildInvoiceItems();
+  if (!items.length) return alert('اختر خدمة واحدة على الأقل!');
+  const subtotal = items.reduce((s, i) => s + i.price, 0);
+  const discount = hasDiscount10 ? Math.round(subtotal * 0.1) : 0;
+  pendingOrderDraft = {
+    id: Date.now(), date: new Date().toISOString(),
+    customer: document.getElementById('customerName').value.trim() || 'عميل نقدي',
+    phone: document.getElementById('customerPhone')?.value.trim() || '-',
+    car: selectedCar.name, worker: document.getElementById('orderWorker').value || '-',
+    items, subtotal, discount, total: subtotal - discount
+  };
+  document.getElementById('paymentTotalText').textContent = `إجمالي الفاتورة: ${pendingOrderDraft.total} ج`;
+  document.getElementById('digitalSubOptions').style.display = 'none';
+  document.getElementById('paymentModal').classList.add('open');
+}
+function toggleDigitalOptions() {
+  const box = document.getElementById('digitalSubOptions');
+  box.style.display = box.style.display === 'none' ? 'block' : 'none';
+}
+function closePaymentModal() {
+  pendingOrderDraft = null;
+  document.getElementById('paymentModal').classList.remove('open');
+}
+function choosePaymentMethod(method) {
+  if (!pendingOrderDraft) return;
+  const order = { ...pendingOrderDraft, paymentMethod: method };
+  orders.unshift(order);
+  localStorage.setItem('zgarag_orders', JSON.stringify(orders));
+  closePaymentModal();
+  renderOrders();
+  if (isAdminUnlocked) updateDashboard();
+  resetPOS();
+}
 
       orders.unshift({
         id: Date.now(),
