@@ -860,6 +860,7 @@
     <button class="btn btn-ghost btn-block" onclick="closePaymentModal()">إلغاء</button>
   </div>
 </div>
+
   <!-- قالب طباعة الإيصال -->
   <div id="receiptPrint" style="display: none;"></div>
 
@@ -1158,23 +1159,6 @@ function choosePaymentMethod(method) {
   if (isAdminUnlocked) updateDashboard();
   resetPOS();
 }
-
-      orders.unshift({
-        id: Date.now(),
-        date: new Date().toISOString(),
-        customer: document.getElementById('customerName').value.trim() || 'عميل نقدي',
-        phone: document.getElementById('customerPhone').value.trim() || '-',
-
-        car: selectedCar.name,
-        worker: document.getElementById('orderWorker').value || '-',
-        items, subtotal, discount, total
-      });
-      localStorage.setItem('zgarag_orders', JSON.stringify(orders));
-      renderOrders();
-      if (isAdminUnlocked) updateDashboard();
-      alert(`تم حفظ الفاتورة بنجاح! الإجمالي: ${total} ج`);
-      resetPOS();
-    }
 
     // ================= سجل الطلبات والطباعة =================
     function renderOrders() {
